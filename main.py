@@ -1,208 +1,141 @@
-import os
-
-my_secret = os.environ["MYSECRET"]
-print(my_secret)
-
-# Контейнер расчета
-from sympy import *
-
-K, T, C, L = symbols("K T C L")
-# 1 Способ
-
-C_ost = 100000
-Am_lst = []
-C_ost_lst = []
-for i in range(5):
-    Am = (C - L) / T
-    C_ost -= Am.subs({C: 100000, T: 5, L: 0})
-    Am_lst.append(round(Am.subs({C: 100000, T: 5, L: 0}), 2))
-    C_ost_lst.append(round(C_ost, 2))
-print("Am_lst:", Am_lst)
-print("C_ost_lst:", C_ost_lst)
-
-# 2 Способ
-
-Aj = 0
-C_ost = 100000
-k = 2
-Am_lst_2 = []
-C_ost_lst_2 = []
-for i in range(5):
-    Am = k * 1 / T * (C - Aj)
-    C_ost -= Am.subs({C: 100000, T: 5, k: 2})
-    Am_lst_2.append(round(Am.subs({C: 100000, T: 5, k: 2}), 2))
-    Aj += Am
-    C_ost_lst_2.append(round(C_ost, 2))
-print(Am_lst_2)
-print(C_ost_lst_2)
-
-# Контейнер табличного вывода
-
 import pandas as pd
-
-Y = range(1, 6)
-table1 = list(zip(Y, C_ost_lst, Am_lst))
-table2 = list(zip(Y, C_ost_lst_2, Am_lst_2))
-tfame = pd.DataFrame(table1, columns=["Y", "C_ost_lst", "Am_lst"])
-tfame2 = pd.DataFrame(table2, columns=["Y", "C_ost_lst2", "Am_lst_2"])
-print(tfame)
-print(tfame2)
-
-# Контерйнер визиализации
-
 import numpy as np
 import matplotlib.pyplot as plt
+import os
 
-plt.plot(tfame["Y"], tfame["C_ost_lst"], label="Am")
-plt.savefig("chart1.png")
-plt.plot(tfame2["Y"], tfame2["C_ost_lst2"], label="Am2")
-plt.savefig("chart2.png")
 
-vals = Am_lst
-labels = [str(x) for x in range(1, 6)]
-explode = (0.1, 0.1, 0.1, 0.1, 0.1)
-fig, ax = plt.subplots()
-ax.pie(
-    vals,
-    labels=labels,
-    explode=explode,
-    autopct="%1.1f%%",
-    shadow=True,
-    wedgeprops={"lw": 1, "ls": "--", "edgecolor": "k"},
-)
-ax.axis("equal")
-plt.savefig("chart3.png")
+# 1 способ
+def calculate_amortization_line(C, T, L):
+    C_ost = C
+    Am_lst = []
+    C_ost_lst = []
 
-vals = Am_lst_2
-labels = [str(x) for x in range(1, 6)]
-explode = (0.1, 0.1, 0.1, 0.1, 0.1)
-fig, ax = plt.subplots()
-ax.pie(
-    vals,
-    labels=labels,
-    explode=explode,
-    autopct="%1.1f%%",
-    shadow=True,
-    wedgeprops={"lw": 1, "ls": "--", "edgecolor": "k"},
-)
-ax.axis("equal")
-plt.savefig("chart4.png")
+    for i in range(T):
+        Am = (C - L) / T  # Линейная амортизация
+        C_ost -= Am  # Остаточная стоимость
+        Am_lst.append(round(Am, 2))
+        C_ost_lst.append(round(C_ost, 2))
 
-plt.figure()
-import numpy as np
+    print("1 способ (линейный)")
+    print(f"Am_lst: {Am_lst}")
+    print(f"C_ost_lst: {C_ost_lst}")
 
-table1 = list(zip(Y, Am_lst))
-table2 = list(zip(Y, Am_lst_2))
-tfame = pd.DataFrame(table1, columns=["Y", "Am_lst"])
-tfame2 = pd.DataFrame(table2, columns=["Y", "Am_lst_2"])
-plt.bar(tfame["Y"], tfame["Am_lst"])
-plt.savefig("chart5.jpeg")
-plt.figure()
-plt.bar(tfame2["Y"], tfame2["Am_lst_2"])
-plt.savefig("chart6.png")
+    return Am_lst, C_ost_lst
 
-# Индивидуальное задание №4
-from sympy import *
 
-K, T, C, L = symbols("K T C L")
+# Реализация 2 способа (ускоренный)
+def calculate_amortization_fast(C, T, L, k):
+    C_ost = C
+    Am_lst = []
+    C_ost_lst = []
+    Aj = 0  # Накопленная амортизация
 
-C_initial = 2000000
-T_value = 16
+    for i in range(T):
+        Am = k * (1 / T) * (C - Aj)  # Ускоренная амортизация
+        Aj += Am  # Обновление накопленной амортизации
+        C_ost -= Am  # Остаточная стоимость
+        Am_lst.append(round(Am, 2))
+        C_ost_lst.append(round(C_ost, 2))
 
-C_ost = C_initial
-Am_lst = []
-C_ost_lst = []
+    print("\n2 способ (ускоренный)")
+    print(f"Am_lst_2: {Am_lst}")
+    print(f"C_ost_lst_2: {C_ost_lst}")
 
-for i in range(T_value):
-    Am = (C - L) / T
-    Am_year = Am.subs({C: C_initial, T: T_value, L: 0})
-    C_ost -= Am_year
-    Am_lst.append(round(float(Am_year), 2))
-    C_ost_lst.append(round(float(C_ost), 2))
+    return Am_lst, C_ost_lst
 
-print("Am_lst:", Am_lst)
-print("C_ost_lst:", C_ost_lst)
 
-Aj = 0
-C_ost = C_initial
-k = 2
+# Она нужна для вызова функций calculate_amortization_line и calculate_amortization_fast
+def main():
+    # Индивидуальная задача №6
+    print("\nИндивидуальная задача №6")
 
-Am_lst_2 = []
-C_ost_lst_2 = []
+    C = 15000  # Исходная стоимость
+    T = 6  # Период
+    L = 0  # Ликвидационная стоимость
+    k = 2  # Коэффициент для ускоренной амортизации
 
-for i in range(T_value):
-    Am = k * 1 / T * (C - Aj)
-    Am_year = Am.subs({C: C_initial, T: T_value, k: 2})
-    C_ost -= Am_year
-    Am_lst_2.append(round(float(Am_year), 2))
-    Aj += Am_year
-    C_ost_lst_2.append(round(float(C_ost), 2))
+    # Рассчитаем амортизацию для обоих способов
+    Am_lst, C_ost_lst = calculate_amortization_line(C, T, L)
+    Am_lst_2, C_ost_lst_2 = calculate_amortization_fast(C, T, L, k)
 
-print(Am_lst_2)
-print(C_ost_lst_2)
+    # Вывод паролей из переменных окружения (примечание: только в учебных целях)
+    login = os.environ["GORELOV_LOGIN"]
+    password = os.environ["GORELOV_PASSWORD"]
 
-import pandas as pd
+    print(f"login: {login}")
+    print(f"password: {password}")
 
-Y = range(1, T_value + 1)
+    # Создание таблицы для вывода результатов
+    Y = range(1, T + 1)
+    table1 = list(zip(Y, C_ost_lst, Am_lst))
+    table2 = list(zip(Y, C_ost_lst_2, Am_lst_2))
 
-table1 = list(zip(Y, C_ost_lst, Am_lst))
-table2 = list(zip(Y, C_ost_lst_2, Am_lst_2))
+    df1 = pd.DataFrame(
+        table1, columns=["Year", "Residual Value (Linear)", "Amortization (Linear)"]
+    )
+    df2 = pd.DataFrame(
+        table2,
+        columns=["Year", "Residual Value (Accelerated)", "Amortization (Accelerated)"],
+    )
 
-tfame = pd.DataFrame(
-    table1, columns=["Year", "Residual_Value_Linear", "Amortization_Linear"]
-)
-tfame2 = pd.DataFrame(
-    table2, columns=["Year", "Residual_Value_Accelerated", "Amortization_Accelerated"]
-)
+    # Вывод таблиц
+    print("\nLinear Amortization Table:")
+    print(df1)
+    print("\nAccelerated Amortization Table:")
+    print(df2)
 
-print(tfame)
-print(tfame2)
+    # Визуализация
+    plt.figure()
+    plt.plot(df1["Year"], df1["Residual Value (Linear)"], label="Linear Method")
+    plt.plot(
+        df2["Year"], df2["Residual Value (Accelerated)"], label="Accelerated Method"
+    )
+    plt.title("Residual Value Comparison")
+    plt.legend()
+    plt.savefig("residual_values_comparison.png")
+    plt.close()
 
-plt.figure()
-plt.plot(tfame["Year"], tfame["Residual_Value_Linear"], label="Linear")
-plt.plot(tfame2["Year"], tfame2["Residual_Value_Accelerated"], label="Accelerated")
-plt.legend()
-plt.savefig("chart1.png")
-plt.close()
+    # Круговые диаграммы для амортизации
+    # Круговая диаграмма для линейной амортизации
+    fig, ax = plt.subplots()
+    ax.pie(
+        Am_lst,
+        labels=Y,
+        autopct="%1.1f%%",
+        shadow=True,
+        explode=(0.1,) * T,
+        wedgeprops={"lw": 1, "ls": "--", "edgecolor": "k"},
+    )
+    ax.axis("equal")
+    plt.savefig("amortization_linear_pie_chart.png")
+    plt.close()
 
-vals = Am_lst
-labels = [str(x) for x in range(1, T_value + 1)]
-explode = tuple([0.05] * T_value)
+    # Круговая диаграмма для ускоренной амортизации
+    fig, ax = plt.subplots()
+    ax.pie(
+        Am_lst_2,
+        labels=Y,
+        autopct="%1.1f%%",
+        shadow=True,
+        explode=(0.1,) * T,
+        wedgeprops={"lw": 1, "ls": "--", "edgecolor": "k"},
+    )
+    ax.axis("equal")
+    plt.savefig("amortization_accelerated_pie_chart.png")
+    plt.close()
 
-fig, ax = plt.subplots()
-ax.pie(
-    vals,
-    labels=labels,
-    explode=explode,
-    autopct="%1.1f%%",
-    shadow=True,
-    wedgeprops={"lw": 1, "ls": "--", "edgecolor": "k"},
-)
-ax.axis("equal")
-plt.savefig("chart2.png")
-plt.close()
+    # Гистограммы для амортизации
+    plt.figure()
+    plt.bar(df1["Year"], df1["Amortization (Linear)"])
+    plt.title("Amortization Per Year (Linear Method)")
+    plt.savefig("amortization_linear_bar_chart.png")
+    plt.close()
 
-vals = Am_lst_2
+    plt.figure()
+    plt.bar(df2["Year"], df2["Amortization (Accelerated)"])
+    plt.title("Amortization Per Year (Accelerated Method)")
+    plt.savefig("amortization_accelerated_bar_chart.png")
+    plt.close()
 
-fig, ax = plt.subplots()
-ax.pie(
-    vals,
-    labels=labels,
-    explode=explode,
-    autopct="%1.1f%%",
-    shadow=True,
-    wedgeprops={"lw": 1, "ls": "--", "edgecolor": "k"},
-)
-ax.axis("equal")
-plt.savefig("chart3.png")
-plt.close()
 
-plt.figure()
-plt.bar(tfame["Year"], tfame["Amortization_Linear"])
-plt.savefig("chart4.png")
-plt.close()
-
-plt.figure()
-plt.bar(tfame2["Year"], tfame2["Amortization_Accelerated"])
-plt.savefig("chart5.png")
-plt.close()
+main()
